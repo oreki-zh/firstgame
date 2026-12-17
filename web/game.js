@@ -275,6 +275,7 @@ function render() {
     icon('bread') +
     s.food +
     '</span></div>' +
+    button('practice', 'swords', '战斗演练') +
     button(
       'sound',
       sound ? 'sound' : 'mute',
@@ -302,6 +303,7 @@ function render() {
     ) +
     '</div>'
   $('#menu').onclick = menu
+  $('#practice').onclick = () => openBattle()
   $('#outer').onclick = outer
   $('#journal').onclick = journal
   $('#move').onclick = () =>
@@ -329,7 +331,14 @@ function menu() {
         ? '进度自动保存在当前浏览器'
         : '浏览器未开放存储，本次进度仅在当前页面有效') +
       '</div>',
-    [go('重新开始', '清空这段旅程的进度', restart), next('继续旅程', hide)],
+    [
+      go('战斗演练', '反复试打雪角兽，不影响旅行进度', () => {
+        hide()
+        openBattle()
+      }),
+      go('重新开始', '清空这段旅程的进度', restart),
+      next('继续旅程', hide),
+    ],
   )
 }
 function restart() {
@@ -562,8 +571,29 @@ function select(i) {
       ...(risk
         ? [go('主动撤退', '保留情报和成长，最多损失 1 份口粮', retreat)]
         : []),
+      ...(i === 3 && !risk
+        ? [
+            go(
+              '迎战雪角兽',
+              '赶路消耗 2 体力。胜利多得 1 口粮，战败撤回村庄。',
+              () =>
+                openBattle({
+                  win() {
+                    s.food++
+                    s.log.push('在松火山口赶走了雪角兽。运粮人留下一块面包。')
+                    travel(3)
+                  },
+                  lose: () =>
+                    retreat('雪角兽守住了山口。大家放下背包，沿原路撤退。'),
+                }),
+            ),
+          ]
+        : []),
       next(
-        '前往' + places[i] + '　−' + cost(i) + ' 体力',
+        (i === 3 ? '绕行至营地' : '前往' + places[i]) +
+          '　−' +
+          cost(i) +
+          ' 体力',
         () => travel(i),
         risk,
       ),
@@ -600,7 +630,7 @@ function travel(i) {
   }
   requestAnimationFrame(walk)
 }
-function retreat() {
+function retreat(reason = '风雪逼退了队伍。回村休息后，记得的路仍然在。') {
   s.food = Math.max(0, s.food - 1)
   s.energy = 6
   s.at = 0
@@ -609,7 +639,7 @@ function retreat() {
   s.route = 0
   if (s.trail === 'lead') s.climber = true
   s.trail = ''
-  commit('风雪逼退了队伍。回村休息后，记得的路仍然在。')
+  commit(reason)
   hide()
   pan.scrollLeft = 0
   notify('撤回村庄，恢复到 6 体力。')
@@ -944,6 +974,10 @@ function resume() {
 render()
 locate(...steps[s.at], true)
 resume()
+if (location.hash === '#battle') openBattle()
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#battle' && !moving) openBattle()
+})
 if (!reduced) {
   const canvas = $('#snow'),
     ctx = canvas.getContext('2d')

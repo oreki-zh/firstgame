@@ -1,5 +1,7 @@
 // Small icons on a 24-unit grid
 const art = {
+  swords:
+    '<path fill="currentColor" d="M2 2l5 1 10 11-3 3L3 7zm20 0-1 5-6 6-3-3 5-6zM4 13l7 7-2 2-2-2-3 3-3-3 3-3-2-2zm16 0 2 2-2 2 3 3-3 3-3-3-2 2-2-2zM6 14l3-3 3 3-3 3z"/>',
   peaks:
     '<path fill="#749ecd" d="M0 20 9 5l3 6 4-8 8 17z"/><path fill="#ecffff" d="m5 12 4-7 3 6-3-1-1 2zm7-1 4-8 5 10-4-3-2 2-1-2Z"/><path fill="#497593" d="M0 20 8 12l4 3 3-3 9 8z"/><circle cx="4" cy="5" r="2.6" fill="#ffce65"/>',
   sun: '<circle cx="12" cy="12" r="5" fill="#ffcf56"/><path stroke="#ffe282" stroke-width="2.5" d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>',
