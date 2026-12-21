@@ -209,6 +209,11 @@
   color: #59442d;
   filter: drop-shadow(1px 1px #f7e0af);
 }
+#compass svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 #paths {
   pointer-events: none;
   fill: none;

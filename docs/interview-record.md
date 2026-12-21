@@ -281,6 +281,12 @@
 
 > 继续完成你没完成的部分
 
+## B9　电脑端地图显示异常（2026-12-21）
+
+> 电脑打开是这样的，fix it
+
+随附的截图中，队伍在风鸣桥，指南针覆盖大半画面，路线变成大块黑色，图标挡住了标题。
+
 ## 首次归档请求（历史记录）
 
 > 帮我整理总结，记录我的回答，整合所有内容，然后push到github上，[https://github.com/oreki-zh/firstgame](https://github.com/oreki-zh/firstgame)

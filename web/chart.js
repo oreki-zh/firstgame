@@ -38,11 +38,11 @@ const Chart = (() => {
     '<path d="M2 20h2V9h1V6h3V4h3V2h2v2h3v2h3v3h1v11h2v2h-7V10h-1V8h-4v2H9v12H2zM3 9h6v2H3zm12 0h6v2h-6z"/><path fill="#f6b446" d="M11 13h2v2h1v1h-1v2h-2v-2h-1v-1h1z"/>',
   ]
   const symbol = (i) =>
-    '<svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
     symbols[i] +
     '</svg>'
   const compass =
-    '<svg aria-hidden="true" viewBox="0 0 100 110"><g transform="translate(50,60)" stroke="currentColor" fill="none"><circle r="33"/><circle r="29" stroke-dasharray="1 3"/><circle r="24"/>' +
+    '<svg aria-hidden="true" width="100" height="110" viewBox="0 0 100 110"><g transform="translate(50,60)" stroke="currentColor" fill="none"><circle r="33"/><circle r="29" stroke-dasharray="1 3"/><circle r="24"/>' +
     Array.from(
       { length: 8 },
       (_, i) =>
