@@ -98,3 +98,37 @@ test('idle party eventually retreats, active party can win and results are termi
     assert.equal(JSON.stringify(game), before)
   }
 })
+
+test('only a living traveler with a full, uncommitted action needs a choice', () => {
+  const game = new Fight()
+  advance(game, 90)
+  assert.equal(game.ready(0), false)
+  assert.equal(game.ready(1), false)
+  game.advance()
+  assert.equal(game.ready(0), true)
+  game.issue(0, 0)
+  assert.equal(game.ready(0), false)
+  game.issue(1, 0)
+  advance(game, 40)
+  assert.equal(game.executed, 2)
+  assert.equal(game.ready(1), false)
+  assert.equal(game.ready(null), false)
+})
+test('合拍 exposes both choices, then skips fallen, queued and finished actors', () => {
+  const game = new Fight()
+  game.card = game.cardMax
+  game.play(3)
+  assert.equal(game.ready(0), true)
+  assert.equal(game.ready(1), true)
+  game.issue(0, 1)
+  assert.equal(game.ready(0), false)
+  assert.equal(game.ready(1), true)
+  game.heroes[1].hp = 0
+  assert.equal(game.ready(1), false)
+  game.card = game.cardMax
+  game.play(3)
+  assert.equal(game.ready(0), true)
+  assert.equal(game.ready(1), false)
+  game.status = 'won'
+  assert.equal(game.ready(0), false)
+})

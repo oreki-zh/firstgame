@@ -11,6 +11,16 @@ const css = (file) =>
     )
 const html = read('../index.html')
   .toString()
+  .replace(/<script>if\(location.protocol[^\n]+<\/script>/, '')
+  .replace(
+    /src="web\/(art\/[^"]+\.png)"/g,
+    (_, path) =>
+      'src="data:image/png;base64,' + read(path).toString('base64') + '"',
+  )
+  .replace(
+    '<head>',
+    () => '<head>\n<!--\n' + read('vendor/three.LICENSE') + '\n-->',
+  )
   .replace(
     /<link rel="stylesheet" href="web\/([^"]+)">/g,
     (_, file) => '<style>' + css(file) + '</style>',

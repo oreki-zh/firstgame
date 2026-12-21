@@ -1,13 +1,14 @@
-const battleModes = ['悬停暂停', '悬停慢放', '手动暂停']
+const battleModes = ['悬停暂停', '悬停慢放', '就绪暂停']
+const trialKey = 'snow-pass-trials-focus'
 const battleTips = [
   '指向旅人或卡牌时暂停，移开或确认后继续',
   '指向旅人或卡牌时降到 ¼ 速，移开或确认后继续',
-  '选指令时也会计时，按空格或点暂停停下',
+  '行动就绪自动暂停，提前下令可跳过特写',
 ]
-let preferredMode = 0
+let preferredMode = 2
 let historyRows = []
 try {
-  const saved = JSON.parse(localStorage.getItem('snow-pass-trials') || '[]')
+  const saved = JSON.parse(localStorage.getItem(trialKey) || '[]')
   if (Array.isArray(saved))
     historyRows = saved
       .filter(
@@ -27,8 +28,6 @@ function token(kind) {
     fire: '<path fill="#754b37" d="M3 17h5v2h8v-2h5v3h-5v2H8v-2H3z"/><path fill="#a95131" d="M9 17v-2H6V8h3v2h2V6h2V1h2v4h2v4h2v6h-3v2z"/><path fill="#efae53" d="M10 16v-4h2V9h2v3h2v4z"/>',
     wind: '<path fill="#386060" d="M3 8h13V5h-3v2h-3V4h2V2h5v2h2v5h-2v2H3zm3 5h15v3H6zm-4 4h10v2h2v3h-3v-2H2z"/><path fill="#b57c3b" d="M1 4h5v2H1zm16 14h5v2h-5z"/>',
     pair: '<path fill="#396458" d="M1 19h2v-4h2v-4h2V7h3v4h2v4h3v5H1z"/><path fill="#b47a40" d="M9 20v-3h2v-4h2V9h2V5h2v4h2v4h2v4h2v3z"/><path fill="#fff6d7" d="M6 12h4v2H6zm8-2h4v2h-4z"/><path fill="#b75b39" d="M2 2h4v4H2z"/>',
-    axe: '<path fill="#805532" stroke="#28373e" d="m3 21 15-19 2 2L6 23z"/><path fill="#c8e0d6" stroke="#273b43" stroke-width="1.5" d="m8 1 8 1 4 4 2 10-4-4-4-6z"/>',
-    bow: '<path fill="none" stroke="#654530" stroke-width="2" d="M4 1h5v3h4v4h3v8h-3v4H9v3H4"/><path fill="none" stroke="#3e554b" d="M5 1v22M2 12h20l-4-3v6l4-3"/>',
     pause: '<path fill="currentColor" d="M5 3h5v18H5zm9 0h5v18h-5z"/>',
     play: '<path fill="currentColor" d="M6 3v18l14-9z"/>',
     close:
@@ -62,6 +61,13 @@ function openBattle(trip = null) {
     lag,
     raf
   let idle, slow, pauses, slows, lastSpeed, modeChanges, log, lastTick
+  let stage
+  // A deferred order stays available without repeatedly stealing the camera.
+  const shown = new Set()
+  const focus = () =>
+    phase === 'live' && game.ready(selected) ? selected : null
+  const nextReady = () =>
+    game.heroes.findIndex((_, i) => game.ready(i) && !shown.has(i))
   const secs = (n) => (Math.ceil(n / 2) / 10).toFixed(1) + 's'
   const clock = (seconds) =>
     Math.floor(seconds / 60) +
@@ -72,15 +78,17 @@ function openBattle(trip = null) {
   const box = (
     i,
   ) => `<button type="button" data-hero="${i}" class="unit" aria-label="给${name(i)}下令">
-    <span class="unit-head">${avatar(i + 1)}<b>${name(i)}</b><small>${game.heroes[i].weapon}</small><strong id="life${i}"></strong></span>
+    <span class="unit-head">${portrait(i + 1)}<b>${name(i)}</b><small id="weapon${i}">${game.heroes[i].weapon}</small><strong id="life${i}"></strong></span>
     ${['普攻', '武器', '行动'].map((label, j) => `<span class="meterline line${j}"><span>${label}</span>${gauge('u' + i + 'g' + j)}<small id="t${i}${j}"></small></span>`).join('')}
     <span class="order" id="order${i}"></span></button>`
   const actor = (
     i,
   ) => `<button class="actor" id="actor${i}" data-hero="${i}" aria-label="${name(i)}的行动">
    <span class="actor-label"><b>${name(i)}</b><small id="defense${i}"></small>${gauge('health' + i)}</span>
-   <span class="body-sprite">${avatar(i + 1)}${token(i ? 'bow' : 'axe')}</span></button>`
+   <span class="body-sprite">${avatar(i + 1)}</span></button>`
   function start(newMode) {
+    stage?.dispose()
+    shown.clear()
     game = new PassFight(effect)
     phase = 'ready'
     mode = newMode
@@ -117,7 +125,7 @@ function openBattle(trip = null) {
         <div class="deck">
           ${box(0)}${box(1)}
           <section class="hand">
-            <div class="unit-head">${avatar(0)}<b>岑夏</b><span>领队卡牌</span>${gauge('deckMeter')}<strong id="cardTime"></strong></div>
+            <div class="unit-head">${portrait(0)}<b>岑夏</b><span>领队卡牌</span>${gauge('deckMeter')}<strong id="cardTime"></strong></div>
             <div class="cards">${PassFight.cards
               .map(
                 (
@@ -150,12 +158,14 @@ function openBattle(trip = null) {
     previous = performance.now()
     paint()
     if (!root.open) root.showModal()
+    stage = Alpine.mount(byId('field'), true)
+    stage?.step(0, null, game, 0)
     root.scrollTop = 0
     cancelAnimationFrame(raf)
     raf = requestAnimationFrame(loop)
   }
   function speed() {
-    if (phase !== 'live' || overlay || manual) return 0
+    if (phase !== 'live' || overlay || manual || focus() !== null) return 0
     if (hovered || selected !== null) return [0, 0.25, 1][mode]
     return 1
   }
@@ -190,6 +200,7 @@ function openBattle(trip = null) {
     for (const section of all('header,#field,.console')) section.inert = false
   }
   function close() {
+    stage?.dispose()
     cancelAnimationFrame(raf)
     handlers.abort()
     root.close()
@@ -202,6 +213,7 @@ function openBattle(trip = null) {
     if (panel.open) panel.focus()
   }
   function modal(title, body, buttons, type = 'info') {
+    if (focus() !== null) shown.delete(selected)
     selected = null
     hovered = null
     overlay = type
@@ -247,7 +259,7 @@ function openBattle(trip = null) {
       <dl>
         <dt>普攻</dt><dd>自动攻击。点旅人可停用，保留进度。</dd>
         <dt>武器</dt><dd>自动发动。陆遥蓄力 1.2 秒再劈砍，造成 22 伤害。白芷的药藤箭造成 12 伤害，全队回复 5。</dd>
-        <dt>行动</dt><dd>点旅人下令。未满可预排一招，再点可更换或撤销。满条会等你。下令优先，蓄力期间普攻会等到落斧。</dd>
+        <dt>行动</dt><dd>三种模式下，行动条满都会暂停并推近镜头。点技能或道具立即行动，点稍后可保留满条。也可以提前点旅人预排一招，条满直接执行。下令优先，蓄力期间普攻会等到落斧。</dd>
         <dt>卡牌</dt><dd>岑夏在场外指挥。金条满后任选一张，四张牌共享下一次充能。</dd>
       </dl><p>${battleTips[mode]}。空格可随时切换暂停，手动暂停时能连下多条指令。按 Esc 取消选择。</p>`,
       [['知道了', dismiss]],
@@ -283,7 +295,7 @@ function openBattle(trip = null) {
     const sheet = byId('sheet')
     sheet.hidden = false
     const skills = [...PassFight.skills[i], PassFight.items]
-    sheet.innerHTML = `<section class="command"><div><b>${name(i)}</b><span id="queueTime"></span><button id="cancel" aria-label="关闭指令">${token('close')}</button></div>
+    sheet.innerHTML = `<section class="command" aria-label="${name(i)}的指令"><div>${portrait(i + 1)}<b>${name(i)}</b><span id="queueTime" aria-live="polite"></span><button id="cancel" aria-label="关闭指令">${token('close')}</button></div>
       ${skills
         .map(
           (
@@ -293,13 +305,14 @@ function openBattle(trip = null) {
         <small>${n === 2 && !h.kit ? '已用完' : desc}</small>${h.order === n ? icon('check') : icon('next')}</button>`,
         )
         .join('')}
-      <footer><button id="toggleHit">${h.auto ? '停用' : '开启'}普攻</button><button id="clearOrder" ${h.order === null ? 'disabled' : ''}>撤销预排</button></footer></section>`
+      <footer><button id="toggleHit">${h.auto ? '停用' : '开启'}普攻</button><button id="clearOrder" ${h.order === null ? 'disabled' : ''}>撤销预排</button><button id="later">稍后行动</button></footer></section>`
     const confirm = () => {
       dismiss()
       tone(330)
       paint()
     }
     byId('cancel').onclick = confirm
+    byId('later').onclick = confirm
     byId('toggleHit').onclick = () => {
       h.auto = !h.auto
       confirm()
@@ -320,11 +333,13 @@ function openBattle(trip = null) {
   function play(i) {
     if (overlay || phase !== 'live') return
     if (game.play(i)) {
-      dismiss()
+      if (focus() === null) dismiss()
+      else hovered = null
       paint()
     }
   }
   function effect({ actor, label, targets, kind }) {
+    stage?.effect(actor, targets)
     const pos = actor === 3 ? '#field' : '#actor' + actor
     const node = find(pos + ' .body-sprite')
     const format = (n) =>
@@ -455,7 +470,7 @@ function openBattle(trip = null) {
     if (!trip) {
       historyRows = [row, ...historyRows].slice(0, 4)
       try {
-        localStorage.setItem('snow-pass-trials', JSON.stringify(historyRows))
+        localStorage.setItem(trialKey, JSON.stringify(historyRows))
       } catch {}
     }
     if (won) melody()
@@ -495,6 +510,15 @@ function openBattle(trip = null) {
   }
   function paint() {
     if (phase !== 'done' && game.status !== 'live') return finish()
+    for (const i of shown) if (!game.ready(i)) shown.delete(i)
+    if (phase === 'live' && !overlay) {
+      if (selected !== null && !game.heroes[selected].hp) dismiss()
+      const next = nextReady()
+      if (next !== -1 && focus() === null) return orders(next)
+    }
+    const choice = focus()
+    if (choice !== null) shown.add(choice)
+    root.classList.toggle('choosing', choice !== null)
     const pace = speed()
     const live = phase === 'live'
     root.dataset.rate = pace
@@ -511,26 +535,30 @@ function openBattle(trip = null) {
         ? '战前准备'
         : overlay
           ? '已暂停'
-          : manual
-            ? '手动暂停'
-            : pace === 0
-              ? '悬停暂停'
-              : pace < 1
-                ? '慢放 ×¼'
-                : '实时',
+          : choice !== null
+            ? '选择行动'
+            : manual
+              ? '手动暂停'
+              : pace === 0
+                ? '悬停暂停'
+                : pace < 1
+                  ? '慢放 ×¼'
+                  : '实时',
     )
     textAt('elapsed', clock(game.tick / 20))
     textAt(
       'instruction',
       phase === 'ready'
-        ? '点旅人预排技能，卡牌条满后出牌。空格开始。'
-        : manual
-          ? '可以连续下令，按空格继续'
-          : hovered?.hasAttribute('data-card') &&
-              game.card < game.cardMax &&
-              !mode
-            ? '卡牌尚未就绪，移开鼠标继续充能'
-            : battleTips[mode],
+        ? '行动条满时自动暂停，也可以提前点旅人下令'
+        : choice !== null
+          ? name(choice) + ' 已就绪，选择技能或道具。稍后行动可保留满条。'
+          : manual
+            ? '可以连续下令，按空格继续'
+            : hovered?.hasAttribute('data-card') &&
+                game.card < game.cardMax &&
+                !mode
+              ? '卡牌尚未就绪，移开鼠标继续充能'
+              : battleTips[mode],
     )
     all('[data-mode]').forEach((b, i) =>
       b.setAttribute('aria-pressed', String(i === mode)),
@@ -563,6 +591,7 @@ function openBattle(trip = null) {
     for (const [i, h] of game.heroes.entries()) {
       const ready = h.bar[2] === h.period[2]
       textAt('life' + i, h.hp + ' / ' + h.max)
+      textAt('weapon' + i, h.shield ? '护盾 +' + h.shield : h.weapon)
       textAt('defense' + i, h.shield ? '盾 ' + h.shield : '')
       byId('actor' + i).classList.toggle('charging', !!h.wind && !!h.hp)
       fill('health' + i, h.hp / h.max)
@@ -609,8 +638,10 @@ function openBattle(trip = null) {
         else {
           textAt(
             'queueTime',
-            ready ? '立即行动' : secs(h.period[2] - h.bar[2]) + ' 后行动',
+            ready ? '选择行动' : secs(h.period[2] - h.bar[2]) + ' 后行动',
           )
+          byId('clearOrder').hidden = ready
+          byId('later').hidden = !ready
           byId('clearOrder').disabled = h.order === null
           find('[data-skill="2"]').disabled = !h.kit
           all('[data-skill]').forEach((b, j) => {
@@ -641,6 +672,10 @@ function openBattle(trip = null) {
       while (lag >= PassFight.step && game.status === 'live') {
         game.advance()
         lag -= PassFight.step
+        if (nextReady() !== -1) {
+          lag = 0
+          break
+        }
       }
       if (lastTick !== game.tick) {
         lastTick = game.tick
@@ -650,6 +685,7 @@ function openBattle(trip = null) {
         paint()
       }
     }
+    stage?.step(ms, focus(), game, speed())
     if (phase !== 'done') raf = requestAnimationFrame(loop)
   }
   const zone = '[data-hero],[data-card]'

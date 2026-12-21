@@ -69,6 +69,15 @@ class PassFight {
   get intent() {
     return PassFight.cycle[this.turn % PassFight.cycle.length]
   }
+  ready(i) {
+    const h = this.heroes[i]
+    return (
+      this.status === 'live' &&
+      !!h?.hp &&
+      h.bar[2] === h.period[2] &&
+      h.order === null
+    )
+  }
   get target() {
     const i = this.intent[1]
     return i === 2 || this.heroes[i].hp ? i : 1 - i

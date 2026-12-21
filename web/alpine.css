@@ -1,0 +1,1060 @@
+/* Snow Letter · alpine expedition */
+:root {
+  --ink: #1d3742;
+  --paper: #f8f3e6;
+  --rust: #99492f;
+  --slate: #1a313d;
+  --brass: #ddb480;
+  --rim: 1px solid #fff4d851;
+  --shade: 0 5px 15px #14233230, 0 2px 2px #14233222;
+}
+.figure {
+  background-image: var(--atlas);
+  background-repeat: no-repeat;
+  aspect-ratio: var(--aspect);
+  image-rendering: auto;
+}
+.person .figure {
+  height: 94px;
+  width: auto;
+}
+.portrait {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  width: 42px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #bd8871, #f1ddbd);
+  border: 1px solid #fae4b9ab;
+  box-shadow: 0 0 0 2px #132e3833;
+}
+.portrait.p1 {
+  background: linear-gradient(155deg, #7495a6, #dfdfcd);
+}
+.portrait.p2 {
+  background: linear-gradient(155deg, #7a988a, #e0d9b6);
+}
+.portrait .figure.sprite {
+  position: absolute;
+  left: 50%;
+  top: 5%;
+  height: 204%;
+  width: auto;
+  transform: translateX(-51%);
+}
+.portrait.p1 .figure {
+  transform: translateX(-61%);
+}
+.portrait.p2 .figure {
+  transform: translateX(-49%);
+}
+.landscape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#world.dimensional #walkers {
+  visibility: hidden;
+}
+#world.dimensional #paths {
+  opacity: 0.86;
+}
+#hud {
+  background:
+    linear-gradient(to top, #132d3c7a, transparent 18%),
+    linear-gradient(155deg, #fff9ec78, transparent 32%);
+}
+#title {
+  color: #1a3744;
+  text-shadow: 0 1px #fff9ecda;
+}
+#title .meta {
+  letter-spacing: 0.26em;
+  font-weight: 600;
+}
+#title .meta i {
+  width: 52px;
+}
+#title h1 {
+  margin: 0.1em 0 0.23em;
+  letter-spacing: 0.135em;
+}
+#goal {
+  font-weight: 500;
+}
+#goal svg {
+  filter: brightness(0.67);
+}
+.tools,
+.nav {
+  gap: 10px;
+}
+.bar,
+.square,
+.plate,
+#practice,
+.nav .plate,
+.name,
+.primary {
+  border-radius: 4px;
+  box-shadow: var(--shade);
+  border: var(--rim);
+}
+#practice,
+.nav .plate,
+.team,
+.name {
+  color: var(--paper);
+  background: #1d3744f7;
+}
+.bar,
+.square {
+  background: #fcf8efee;
+}
+.nav .primary,
+#banner .primary,
+.body .primary {
+  background: linear-gradient(#b36540, #98452e);
+  border: 1px solid #7a3a29;
+  box-shadow:
+    inset 0 0 0 3px #a24e32,
+    inset 0 0 0 4px #edbb887f,
+    var(--shade);
+}
+.team {
+  padding: 7px 0;
+}
+.team button + button {
+  border-color: #fcedd33d;
+}
+.team button:hover {
+  color: #edc297;
+}
+.spot.current .name {
+  border: var(--rim);
+}
+.spot.open:after {
+  border-top-color: #1d3744;
+}
+.spot .name {
+  letter-spacing: 0.13em;
+  font-family: var(--serif);
+}
+.spot.open .name svg {
+  color: #ffcf8b;
+  width: 12px;
+}
+.spot.future .name {
+  background: #ecf0edf2;
+  color: #42575f;
+  border-color: #fff8;
+}
+.spot.future svg {
+  opacity: 0.74;
+}
+#panel,
+.notice,
+.command {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid #19334375;
+  border-radius: 6px;
+  box-shadow:
+    0 18px 65px #0a212f4a,
+    inset 0 0 0 4px #f9f3e8,
+    inset 0 0 0 5px #b0916457;
+}
+#panel .choice {
+  box-shadow: none;
+  border-color: #1a364434;
+  background: #fffbf3;
+}
+#panel .choice:hover:not(:disabled) {
+  border-color: #ae794b;
+}
+#panel .choice.chosen {
+  background: var(--ink);
+  color: var(--paper);
+}
+#panel .stats {
+  background: #eae5d8;
+}
+#panel::backdrop,
+#sheet {
+  background: #0e25347a;
+  backdrop-filter: blur(3px);
+}
+/* The command sheet overlaps only the world. The hand stays interactive. */
+#battle {
+  --panel: #142c39;
+  --cream: #fff6e6;
+  --grass: #92cbb4;
+  --gutter: clamp(16px, 3.4vw, 80px);
+  --top: clamp(58px, 8.4vh, 86px);
+}
+#battle[open] {
+  grid-template-rows: minmax(290px, 1fr) auto;
+  grid-template-columns: 100%;
+}
+#field {
+  grid-area: 1/1;
+}
+#field:after {
+  box-shadow: none;
+  background: linear-gradient(0deg, #1a30464f, transparent 12%);
+}
+.battle-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  min-height: var(--top);
+  border: none;
+  color: var(--cream);
+  background: linear-gradient(#152d40df, #162e41a8 51%, transparent);
+  padding-bottom: 12px;
+  box-sizing: content-box;
+}
+.battle-head span {
+  color: #f8edda;
+}
+.battle-head button,
+#exit,
+.pace,
+#records {
+  background: #152c39cd;
+  border: var(--rim);
+  border-radius: 4px;
+}
+.pace {
+  height: 36px;
+  padding: 0 16px;
+  gap: 14px;
+  font-size: 15px;
+}
+.pace time {
+  border-left: 1px solid #fff4d84d;
+  padding-left: 13px;
+}
+#rate {
+  color: #ffda9f;
+}
+#battle[data-rate='1'] #rate {
+  color: #b9edd6;
+}
+#boss {
+  top: calc(var(--top) + 2%);
+  width: clamp(240px, 21vw, 326px);
+  color: var(--cream);
+  background: #172d3cf0;
+  border: var(--rim);
+  box-shadow: var(--shade);
+  padding: 10px 15px 9px;
+}
+#boss b {
+  font-family: var(--serif);
+}
+#boss .meter {
+  height: 7px;
+  margin: 7px 0;
+}
+#bossMeter {
+  background: #e8926a;
+}
+.actor-label {
+  background: #162f3fe8;
+  color: var(--paper);
+  border: var(--rim);
+  box-shadow: var(--shade);
+  font-weight: 500;
+  font-family: var(--serif);
+}
+.actor-label .meter i {
+  background: #8bd3ae;
+}
+.actor-label small {
+  color: #ffcf8c;
+}
+#field.dimensional .actor {
+  transform: none;
+  translate: -50% -100%;
+  bottom: auto;
+  right: auto;
+}
+#field.dimensional .body-sprite {
+  visibility: hidden;
+  width: 100%;
+  height: 100%;
+}
+#field.dimensional .actor:after {
+  display: none;
+}
+#field .actor.charging .actor-label:after {
+  content: '蓄力';
+  color: #ffda94;
+  font: 12px sans-serif;
+}
+#field .actor.charging .actor-label {
+  border-color: #ffd78b;
+}
+#field:not(.dimensional) button.actor {
+  transition: transform 0.3s;
+  transform-origin: center bottom;
+}
+#battle.choosing #field:not(.dimensional) .actor.chosen {
+  transform: scale(1.72);
+  z-index: 3;
+}
+#battle.choosing #field .actor:not(.chosen) {
+  pointer-events: none;
+  visibility: hidden;
+}
+#battle.choosing #field .hit,
+#battle.choosing #field .impact {
+  visibility: hidden;
+}
+#feed {
+  color: #162f3f;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+}
+#banner .primary {
+  font-family: var(--serif);
+  font-size: 18px;
+}
+.console {
+  grid-area: 2/1;
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid #d4b687;
+  background: linear-gradient(165deg, #213f4c, #142937 80%);
+  padding-bottom: clamp(12px, 2.25vh, 25px);
+}
+.battle-strip {
+  min-height: 54px;
+  font-size: 13px;
+  color: #c4d0d0;
+  max-width: 1800px;
+  margin: auto;
+}
+#modes {
+  gap: 0;
+  border: 1px solid #ddedec2b;
+  background: #142a37;
+}
+#modes button {
+  padding: 4px 13px;
+  color: #d5e2e0;
+}
+#modes button[aria-pressed='true'] {
+  color: var(--ink);
+  background: #ead3ac;
+}
+#records {
+  height: 29px;
+  color: var(--paper);
+  background: transparent;
+  font-size: 13px;
+}
+.unit,
+.hand {
+  background: #ffffff06;
+  border-radius: 5px;
+  border: 1px solid #aac6cb4a;
+  padding: 10px 17px 12px;
+  gap: 7px;
+  box-shadow: none;
+}
+.unit-head .portrait {
+  width: 39px;
+}
+.unit-head b {
+  font-size: 19px;
+}
+.unit-head small,
+.meterline small {
+  color: #b9cfd4;
+}
+.unit-head strong {
+  color: #b2e1c8;
+}
+.meterline {
+  color: #f1ece1;
+}
+.meter {
+  background: #0c212e;
+  height: 6px;
+  box-shadow: none;
+}
+.line2 .meter {
+  height: 8px;
+}
+.line0 i {
+  background: #a4bbcd;
+}
+.line1 i {
+  background: #d6a474;
+}
+.line2 i {
+  background: #85cdb3;
+}
+.order {
+  background: #ffffff0c;
+  border-color: #b2d3df3d;
+  color: #e2eeed;
+  min-height: 29px;
+  font-size: 13px;
+}
+.unit.primed .order {
+  background: #acd8c2;
+  color: var(--ink);
+}
+.unit.chosen {
+  background: #455450;
+  border: 1px solid #e4bf89;
+}
+.hand {
+  gap: 9px;
+}
+.hand .unit-head span:not(.meter) {
+  color: #d9c7a7;
+}
+#deckMeter {
+  background: #edd091;
+}
+.battle-card,
+.battle-card[aria-disabled='true'] {
+  --card: #f9ebd2;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 3px var(--card),
+    inset 0 0 0 4px #86694570,
+    0 3px 6px #0e232f52;
+  border: 1px solid #e3c9a1;
+  gap: 4px;
+  color: #183542;
+  padding: 8px 4px;
+}
+.battle-card:before,
+.battle-card:after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 4px;
+  height: 4px;
+  background: #886c41a6;
+  rotate: 45deg;
+}
+.battle-card:after {
+  left: auto;
+  top: auto;
+  bottom: 8px;
+  right: 8px;
+}
+.battle-card[aria-disabled='true'] {
+  --card: #bec9c9;
+  border-color: #d1dfde7a;
+  filter: saturate(0.65);
+}
+.battle-card[aria-disabled='false'] {
+  outline: 1px solid #ffc579;
+  outline-offset: 1px;
+}
+.battle-card b {
+  font-size: 17px;
+}
+.battle-card .icon {
+  width: clamp(23px, 2vw, 36px);
+}
+#battle .unit:not(:disabled):hover,
+.battle-head button:hover,
+#records:hover {
+  background: #355260;
+}
+#sheet:has(.command) {
+  position: relative;
+  grid-area: 1/1;
+  inset: auto;
+  min-height: 0;
+  align-items: center;
+  justify-items: end;
+  backdrop-filter: none;
+  padding: var(--top) 8vw 12px 0;
+}
+#battle.choosing #sheet {
+  background: linear-gradient(90deg, transparent 30%, #1429361c 56%, #1027374f);
+}
+#battle:has(.command) #boss .meter {
+  height: 5px;
+  margin: 4px 0;
+}
+.command {
+  padding: 16px 20px;
+  max-height: 100%;
+  width: clamp(337px, 30vw, 432px);
+  animation: enter 0.2s ease-out;
+}
+.command > div {
+  padding-bottom: 11px;
+}
+.command > div b {
+  letter-spacing: 0.07em;
+}
+.command #cancel {
+  color: #5d7076;
+}
+.command > button {
+  padding: 16px 4px;
+  gap: 14px;
+}
+.command > button b {
+  font: 700 17px var(--serif);
+  min-width: 4em;
+}
+.command > button small {
+  color: #465c63;
+}
+.command > button .icon {
+  color: #9a5935;
+  width: 12px;
+}
+.command footer button {
+  background: #eae5d8;
+  border: 1px solid #94856450;
+}
+.command #later {
+  color: var(--paper);
+  background: var(--ink);
+}
+#battle .command #later:hover {
+  color: #ffdaa4;
+}
+#battle .command > button:hover:not(:disabled) {
+  background: #e8dbc442;
+}
+
+/* Compact control surfaces keep the active character in view. */
+.unit-head {
+  white-space: nowrap;
+}
+.choice > .figure {
+  flex: none;
+  height: 53px;
+  width: auto;
+}
+#battle:has(.command) #boss {
+  left: var(--gutter);
+  transform: none;
+  top: var(--top);
+  width: 204px;
+  padding: 6px 10px;
+}
+#battle:has(.command) #field .actor-label {
+  display: none;
+}
+#battle:has(.command) #feed {
+  display: none;
+}
+#battle:has(.command) #boss #warning {
+  font-size: 13px;
+}
+#battle:has(.command) #boss strong {
+  font-size: 13px;
+}
+#battle:has(.command) #boss b {
+  font-size: 14px;
+}
+@media (max-width: 1120px) {
+  #battle {
+    --gutter: 16px;
+    --top: 58px;
+  }
+  .unit,
+  .hand {
+    padding: 9px 10px;
+  }
+  .unit-head .portrait {
+    width: 32px;
+  }
+  .unit-head b {
+    font-size: 16px;
+  }
+  .command {
+    padding: 12px 16px;
+  }
+  .command > button {
+    padding: 12px 2px;
+    gap: 8px;
+  }
+  .command > button b {
+    font-size: 15px;
+  }
+  #sheet:has(.command) {
+    padding-right: 5vw;
+  }
+  #instruction {
+    font-size: 12px;
+  }
+}
+@media (max-width: 920px) {
+  .unit-head small,
+  #instruction {
+    display: none;
+  }
+  .unit-head .portrait {
+    width: 28px;
+  }
+  .unit-head strong {
+    font-size: 12px;
+  }
+  .battle-strip {
+    min-height: 46px;
+  }
+  .cards {
+    gap: 5px;
+  }
+  .battle-card .icon {
+    width: 22px;
+  }
+  .battle-card b {
+    font-size: 15px;
+  }
+  .battle-card small {
+    font-size: 11px;
+  }
+  .battle-card {
+    padding: 5px 2px;
+  }
+  .battle-card:after,
+  .battle-card:before {
+    display: none;
+  }
+  .actor-label {
+    min-width: 54px;
+  }
+  #boss {
+    width: 204px;
+    padding: 7px 11px;
+  }
+  #battle:has(.command) #boss {
+    left: 2%;
+  }
+}
+@media (max-width: 760px) {
+  #battle {
+    --gutter: 10px;
+    --top: 48px;
+  }
+  #battle[open] {
+    grid-template-rows: minmax(284px, 1fr) auto;
+  }
+  .team {
+    padding: 5px 3px;
+  }
+  .team .portrait {
+    width: 31px;
+  }
+  .tools,
+  .nav {
+    gap: 5px;
+  }
+  .pace {
+    padding: 0 7px;
+    height: 30px;
+  }
+  .pace time {
+    padding-left: 6px;
+  }
+  .battle-head b {
+    letter-spacing: 0.03em;
+  }
+  .battle-head button,
+  #exit {
+    padding: 0 7px;
+  }
+  #boss,
+  #battle:has(.command) #boss {
+    top: var(--top);
+    width: 177px;
+    left: auto;
+    right: 12px;
+    transform: none;
+    padding: 6px 9px;
+  }
+  #boss .meter {
+    margin: 4px 0;
+    height: 5px;
+  }
+  #boss #warning,
+  #battle:has(.command) #boss #warning {
+    font-size: 12px;
+  }
+  #boss b,
+  #boss strong {
+    font-size: 13px;
+  }
+  #battle:has(.command) #boss {
+    right: 50%;
+    transform: translateX(50%);
+  }
+  #sheet:has(.command) {
+    padding: calc(var(--top) + 72px) 10px 10px 0;
+  }
+  .command {
+    padding: 8px 10px;
+    width: min(58vw, 338px);
+  }
+  .command > div {
+    gap: 7px;
+    padding-bottom: 6px;
+  }
+  .command > div b {
+    font-size: 16px;
+  }
+  .command > div span {
+    font-size: 12px;
+  }
+  .command > div .portrait {
+    width: 28px;
+  }
+  .command > button {
+    padding: 9px 0;
+    gap: 6px;
+  }
+  .command > button b {
+    font-size: 14px;
+  }
+  .command > button small {
+    font-size: 12px;
+  }
+  .command footer button {
+    font-size: 12px;
+    height: 29px;
+    padding: 0 5px;
+  }
+  .command > button svg {
+    display: none;
+  }
+  .unit,
+  .hand {
+    padding: 7px 8px;
+    gap: 5px;
+  }
+  .unit-head b {
+    font-size: 15px;
+  }
+  .unit-head strong {
+    font-size: 11px;
+  }
+  .unit-head .portrait {
+    width: 26px;
+  }
+  .deck {
+    gap: 6px;
+  }
+  .battle-strip {
+    min-height: 43px;
+  }
+  #modes button {
+    padding: 4px 8px;
+  }
+  .order {
+    min-height: 26px;
+    font-size: 12px;
+  }
+  .battle-card,
+  .battle-card[aria-disabled='true'] {
+    padding: 6px 2px;
+    gap: 2px;
+    min-height: 75px;
+  }
+  .battle-card .icon {
+    width: 17px;
+  }
+  .console {
+    padding-bottom: 9px;
+  }
+  .battle-card small {
+    line-height: 1.2;
+  }
+  #banner .primary {
+    font-size: 14px;
+  }
+}
+@media (max-width: 500px) {
+  .command {
+    width: 58vw;
+  }
+  .command > div .portrait {
+    display: none;
+  }
+  .team .portrait {
+    width: 26px;
+  }
+  #battle:has(.command) #boss {
+    left: 9px;
+    right: 0;
+    transform: none;
+  }
+  .command > button {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1px;
+    padding: 5px 2px;
+  }
+  .command > button small {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  #sheet:has(.command) {
+    padding-top: calc(var(--top) + 65px);
+  }
+  #field .actor-label {
+    font-size: 11px;
+    min-width: 45px;
+    padding: 2px 4px 6px;
+  }
+  #field .actor-label small {
+    position: absolute;
+    bottom: 100%;
+    background: #142c39;
+    width: max-content;
+    padding: 2px 4px;
+  }
+  #field .actor.charging .actor-label:after {
+    display: none;
+  }
+  .battle-head button,
+  #exit {
+    padding: 0 4px;
+    min-width: 27px;
+  }
+}
+@media (max-width: 375px) {
+  .team .portrait {
+    width: 22px;
+  }
+  .team {
+    padding: 5px 1px;
+  }
+  .unit,
+  .hand {
+    padding: 5px;
+  }
+  .unit-head .portrait {
+    width: 22px;
+  }
+  .unit-head {
+    gap: 3px;
+  }
+  .unit-head b {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .tools .bar {
+    padding: 0 4px;
+  }
+  .tools .square,
+  #practice {
+    width: 32px;
+    min-width: 30px;
+  }
+  #battle {
+    --gutter: 5px;
+  }
+  .battle-head #playpause .icon {
+    display: none;
+  }
+  #modes button {
+    padding: 3px 5px;
+  }
+}
+@media (max-height: 690px) and (min-width: 761px) {
+  #battle {
+    --top: 47px;
+  }
+  .battle-strip {
+    min-height: 43px;
+  }
+  .unit,
+  .hand {
+    gap: 5px;
+    padding: 6px 10px;
+  }
+  .unit-head .portrait {
+    width: 28px;
+  }
+  .console {
+    padding-bottom: 9px;
+  }
+  .command {
+    padding: 9px 14px;
+  }
+  .command > div {
+    padding-bottom: 7px;
+  }
+  .command .portrait {
+    width: 32px;
+  }
+  .command > button {
+    padding: 10px 2px;
+  }
+  #boss {
+    padding: 6px 12px;
+  }
+  #boss .meter {
+    margin: 4px 0;
+  }
+}
+@media (max-height: 560px) {
+  #battle {
+    --top: 39px;
+  }
+  #battle[open] {
+    grid-template-rows: minmax(210px, 1fr) auto;
+  }
+  .battle-strip {
+    min-height: 36px;
+  }
+  #modes button {
+    padding: 2px 7px;
+  }
+  .unit,
+  .hand {
+    padding: 4px 7px;
+    gap: 2px;
+  }
+  .unit-head .portrait {
+    width: 22px;
+  }
+  .unit-head {
+    min-height: 21px;
+  }
+  .unit-head b {
+    font-size: 15px;
+  }
+  .meterline {
+    font-size: 11px;
+  }
+  .order {
+    min-height: 22px;
+  }
+  .console {
+    padding-bottom: 5px;
+  }
+  .battle-card,
+  .battle-card[aria-disabled='true'] {
+    min-height: 64px;
+    gap: 1px;
+    padding: 4px 2px;
+  }
+  #sheet:has(.command) {
+    padding: var(--top) 8px 5px 0;
+  }
+  .command {
+    padding: 6px 11px;
+  }
+  .command > div {
+    padding-bottom: 3px;
+  }
+  .command > div b {
+    font-size: 16px;
+  }
+  .command .portrait {
+    display: none;
+  }
+  .command > button {
+    padding: 5px 0;
+    gap: 9px;
+  }
+  .command > button b {
+    font-size: 14px;
+  }
+  .command > button small {
+    font-size: 12px;
+  }
+  .command footer {
+    padding: 3px 0;
+  }
+  .command footer button {
+    height: 25px;
+    font-size: 12px;
+  }
+  #boss,
+  #battle:has(.command) #boss {
+    top: var(--top);
+    left: 12px;
+    right: auto;
+    width: 170px;
+    transform: none;
+    padding: 5px 8px;
+  }
+  #boss b {
+    display: none;
+  }
+  #boss strong {
+    font-size: 11px;
+  }
+  #boss #warning {
+    font-size: 12px;
+  }
+  #boss .meter {
+    height: 4px;
+    margin: 2px 0;
+  }
+  #banner .primary {
+    font-size: 14px;
+  }
+  .battle-head {
+    padding-bottom: 6px;
+  }
+}
+@media (max-width: 600px) and (max-height: 730px) {
+  #sheet:has(.command) {
+    padding-top: calc(var(--top) + 8px);
+  }
+  #battle:has(.command) #boss {
+    width: 35vw;
+    padding: 5px;
+    left: 5px;
+  }
+  #battle:has(.command) #boss #warning {
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 11px;
+  }
+  #battle:has(.command) #boss b,
+  #battle:has(.command) #boss strong {
+    font-size: 11px;
+  }
+  .command > button {
+    padding: 4px 1px;
+  }
+}
+
+@media (max-width: 375px) and (min-height: 561px) and (max-height: 620px) {
+  #battle[open] {
+    grid-template-rows: minmax(250px, 1fr) auto;
+  }
+  .command {
+    padding: 5px 8px;
+  }
+  .command > div {
+    padding-bottom: 2px;
+  }
+  .command footer {
+    padding-top: 2px;
+  }
+  .command > button {
+    padding: 2px 1px;
+  }
+  .command > button small {
+    font-size: 10px;
+  }
+}

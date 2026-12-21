@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>雪境来信 · 霜落山脉</title>
+<script>if(location.protocol==='file:' && location.pathname.endsWith('/index.html'))location.replace('snow-letter.html'+location.hash)</script>
 <link rel="stylesheet" href="web/game.css">
 <link rel="stylesheet" href="web/battle.css">
+<link rel="stylesheet" href="web/alpine.css">
 </head>
 <body>
 <main id="game">
@@ -22,8 +25,12 @@
 </main>
 <dialog id="panel" aria-labelledby="heading"></dialog>
 <dialog id="battle" aria-label="松火山口战斗"></dialog>
+<img id="traveler-atlas" hidden src="web/art/travelers.png" alt="">
+<img id="beast-atlas" hidden src="web/art/ram.png" alt="">
+<script src="web/vendor/three.js"></script>
 <script src="web/icons.js"></script>
 <script src="web/people.js"></script>
+<script src="web/alpine.js"></script>
 <script src="web/combat.js"></script>
 <script src="web/battle.js"></script>
 <script src="web/game.js"></script>

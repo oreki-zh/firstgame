@@ -4,28 +4,29 @@ const panel = $('#panel'),
   party = $('#walkers'),
   pan = $('#pan')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
+const mapView = Alpine.mount(world)
 const key = 'snow-letter-1'
 const places = ['松烟村', '风鸣桥', '白鹿湖', '松火营地', '归乡门']
 const pins = [
   [18, 66],
-  [38, 51],
-  [50, 73],
+  [38, 46],
+  [50, 72],
   [74, 57],
   [88, 40],
 ]
 const steps = [
   [400, 705],
-  [615, 513],
-  [805, 741],
-  [1140, 606],
-  [1412, 438],
+  [615, 524],
+  [805, 771],
+  [1140, 641],
+  [1412, 517],
 ]
 const tracks = {
-  '01': 'M400 705 Q460 672 445 636 T489 562 Q521 530 546 508 L615 513',
-  '02': 'M400 705 Q482 676 550 702 T690 741 L805 741',
-  13: 'M615 513 L690 507 C817 500 802 626 940 584 S1050 612 1140 606',
-  23: 'M805 741 C985 772 970 636 1050 650 Q1100 656 1140 606',
-  34: 'M1140 606 Q1275 640 1298 553 T1381 470 L1412 438',
+  '01': 'M400 705 Q460 672 445 636 T480 551 Q491 524 520 524 L615 524',
+  '02': 'M400 705 Q482 676 550 702 T690 765 L805 771',
+  13: 'M615 524 L705 524 C817 500 808 618 940 584 S1048 636 1140 641',
+  23: 'M805 771 C985 778 973 646 1050 650 Q1100 655 1140 641',
+  34: 'M1140 641 Q1273 657 1298 604 T1412 517',
 }
 const initial = () => ({
   at: 0,
@@ -184,7 +185,8 @@ panel.onclick = (e) => {
   )
     hide()
 }
-function locate(x, y, follow = false) {
+function locate(x, y, follow = false, progress = 0) {
+  mapView?.travel(x, y, progress)
   party.style.left = x / 16 + '%'
   party.style.top = y / 9 + '%'
   if (follow && world.clientWidth > pan.clientWidth)
@@ -288,7 +290,7 @@ function render() {
     cast
       .map(
         ([n], i) =>
-          '<button aria-label="' + n + '">' + avatar(i) + n + '</button>',
+          '<button aria-label="' + n + '">' + portrait(i) + n + '</button>',
       )
       .join('') +
     '</div>' +
@@ -611,7 +613,7 @@ function travel(i) {
   function walk(now) {
     let progress = reduced ? 1 : Math.min(1, (now - start) / 1900)
     let p = path.getPointAtLength(progress * len)
-    locate(p.x, p.y, true)
+    locate(p.x, p.y, true, progress)
     if (Math.floor(progress * 8) > foot) {
       foot++
       tone(175 + (foot % 2) * 40, 0.1)

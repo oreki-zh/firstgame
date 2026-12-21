@@ -257,7 +257,7 @@
 #actor2 .body-sprite {
   height: clamp(96px, min(15vw, 36cqh), 300px);
   aspect-ratio: 1.36;
-  background: url(art/ram.png) center / contain no-repeat;
+  background: var(--ram) center / contain no-repeat;
   image-rendering: pixelated;
   animation-duration: 3.2s;
 }
