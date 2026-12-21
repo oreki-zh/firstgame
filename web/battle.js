@@ -24,10 +24,6 @@ try {
 // All pixel motifs are drawn on a 24-unit grid.
 function token(kind) {
   const icons = {
-    star: '<path fill="#a35337" d="M1 19h5v-4h4v-4h5v4h-3v4H8v2H1z"/><path fill="#d78c41" d="M4 12h3V9h3V6h2v5H9v3H4zm6 9h3v-3h3v-3h2v4h-3v3h-5z"/><path fill="#733828" d="M14 2h6v2h2v6h-2v2h-6v-2h-2V4h2z"/><path fill="#d86941" d="M14 4h6v6h-6z"/><path fill="#ffe3a4" d="M14 4h4v2h-2v2h-2z"/>',
-    fire: '<path fill="#754b37" d="M3 17h5v2h8v-2h5v3h-5v2H8v-2H3z"/><path fill="#a95131" d="M9 17v-2H6V8h3v2h2V6h2V1h2v4h2v4h2v6h-3v2z"/><path fill="#efae53" d="M10 16v-4h2V9h2v3h2v4z"/>',
-    wind: '<path fill="#386060" d="M3 8h13V5h-3v2h-3V4h2V2h5v2h2v5h-2v2H3zm3 5h15v3H6zm-4 4h10v2h2v3h-3v-2H2z"/><path fill="#b57c3b" d="M1 4h5v2H1zm16 14h5v2h-5z"/>',
-    pair: '<path fill="#396458" d="M1 19h2v-4h2v-4h2V7h3v4h2v4h3v5H1z"/><path fill="#b47a40" d="M9 20v-3h2v-4h2V9h2V5h2v4h2v4h2v4h2v3z"/><path fill="#fff6d7" d="M6 12h4v2H6zm8-2h4v2h-4z"/><path fill="#b75b39" d="M2 2h4v4H2z"/>',
     pause: '<path fill="currentColor" d="M5 3h5v18H5zm9 0h5v18h-5z"/>',
     play: '<path fill="currentColor" d="M6 3v18l14-9z"/>',
     close:
@@ -78,9 +74,31 @@ function openBattle(trip = null) {
   const box = (
     i,
   ) => `<button type="button" data-hero="${i}" class="unit" aria-label="给${name(i)}下令">
-    <span class="unit-head">${portrait(i + 1)}<b>${name(i)}</b><small id="weapon${i}">${game.heroes[i].weapon}</small><strong id="life${i}"></strong></span>
-    ${['普攻', '武器', '行动'].map((label, j) => `<span class="meterline line${j}"><span>${label}</span>${gauge('u' + i + 'g' + j)}<small id="t${i}${j}"></small></span>`).join('')}
-    <span class="order" id="order${i}"></span></button>`
+    <span class="unit-head">${portrait(i + 1)}<b>${name(i)}</b><small id="weapon${i}"></small><span class="order" id="order${i}"></span></span>
+    <span class="meterline hp"><span>HP</span>${gauge('vital' + i)}<strong id="life${i}"></strong></span>
+    ${[2, 0, 1].map((j) => `<span class="meterline line${j}"><span>${['普攻', '武器', '行动'][j]}</span>${gauge('u' + i + 'g' + j)}<small id="t${i}${j}"></small></span>`).join('')}</button>`
+  // The preview reflects real remaining time, including deferred actions and cards.
+  function preview() {
+    const times = game.heroes.map((h) =>
+      h.hp ? h.period[2] - h.bar[2] : Infinity,
+    )
+    times.push(game.arrival, game.cardMax - game.card)
+    const order = [0, 1, 2, 3]
+      .filter((i) => Number.isFinite(times[i]))
+      .sort((a, b) => times[a] - times[b])
+    for (let i = 0; i < 4; i++) {
+      const node = byId('turn' + i)
+      node.hidden = !isFinite(times[i])
+      if (node.hidden) continue
+      const rank = order.indexOf(i)
+      node.style.order = rank
+      node.classList.toggle('next-up', !rank)
+      node.classList.toggle('primed', !times[i])
+      textAt('due' + i, times[i] ? secs(times[i]) : '就绪')
+      node.title =
+        (i === 3 ? '领队卡牌' : name(i)) + ' · ' + byId('due' + i).textContent
+    }
+  }
   const actor = (
     i,
   ) => `<button class="actor" id="actor${i}" data-hero="${i}" aria-label="${name(i)}的行动">
@@ -104,41 +122,50 @@ function openBattle(trip = null) {
     log = []
     root.innerHTML = `
       <header class="battle-head">
-        <div>${icon('swords')}<b>松火山口</b><span>${trip ? '途中遭遇' : '战斗演练'}</span></div>
+        <div class="pass-title">${icon('swords')}<b>松火山口</b><small>${trip ? '途中遭遇' : '战斗演练'}</small></div>
         <div class="pace"><span id="rate"></span><time id="elapsed">0:00</time></div>
+        <div id="forecast" aria-label="行动顺序">${[0, 1, 2, 3].map((i) => `<span class="turn" id="turn${i}">${i === 2 ? '<span class="portrait beast"></span>' : portrait(i === 3 ? 0 : i + 1)}<small id="due${i}"></small></span>`).join('')}</div>
         <nav><button id="playpause"></button><button id="help">说明</button><button id="exit" aria-label="${trip ? '撤退' : '退出演练'}">${trip ? '撤退' : token('close')}</button></nav>
       </header>
       <div id="field">
+        <div class="battle-art"></div><div class="sparkles"></div>
         <div id="boss"><div><b>雪角兽</b><strong id="bossLife"></strong></div>${gauge('bossMeter')}
           <div id="warning"></div>
         </div>
         ${actor(1)}${actor(0)}
         <div class="actor" id="actor2"><div class="body-sprite"></div></div>
-        <div id="banner"></div>
-        <div id="feed" role="status"></div>
+        <div id="banner"></div><div id="feed" role="status"></div>
       </div>
       <section class="console">
-        <div class="battle-strip"><div id="modes">${battleModes.map((m, i) => `<button data-mode="${i}">${m}</button>`).join('')}</div>
-          <span id="instruction"></span>
+        <div class="deck">${box(0)}${box(1)}</div>
+        <section class="hand">
+          <div class="unit-head"><b>领队卡牌</b>${gauge('deckMeter')}<strong id="cardTime"></strong></div>
+          <div class="cards">${PassFight.cards.map(([label, desc], i) => `<button data-card="${i}" class="battle-card" aria-label="${label}，${desc}"><i></i><b>${label}</b><small>${desc}</small></button>`).join('')}</div>
+        </section>
+        <div class="battle-strip">
+          <button id="timing" aria-controls="modes" aria-expanded="false"></button>
+          <div id="modes" hidden>${battleModes.map((m, i) => `<button data-mode="${i}">${m}</button>`).join('')}</div>
           <button id="records">战报</button>
         </div>
-        <div class="deck">
-          ${box(0)}${box(1)}
-          <section class="hand">
-            <div class="unit-head">${portrait(0)}<b>岑夏</b><span>领队卡牌</span>${gauge('deckMeter')}<strong id="cardTime"></strong></div>
-            <div class="cards">${PassFight.cards
-              .map(
-                (
-                  [label, desc],
-                  i,
-                ) => `<button data-card="${i}" class="battle-card">
-              ${token(['star', 'fire', 'wind', 'pair'][i])}<b>${label}</b><small>${desc}</small></button>`,
-              )
-              .join('')}</div>
-          </section>
-        </div>
+        <span id="instruction"></span>
       </section>
       <div id="sheet" hidden></div>`
+    if (!reduced)
+      find('.sparkles').innerHTML = Array.from(
+        { length: 54 },
+        (_, i) =>
+          '<i style="left:' +
+          ((i * 37) % 100) +
+          '%;top:' +
+          ((i * i * 3 + 17 * i) % 97) +
+          '%;width:' +
+          (1 + (i % 3)) +
+          'px;height:' +
+          (1 + (i % 3)) +
+          'px;animation-delay:-' +
+          ((i * 1.618) % 7) +
+          's"></i>',
+      ).join('')
     all('[data-hero]').forEach(
       (b) => (b.onclick = () => orders(+b.dataset.hero)),
     )
@@ -146,6 +173,7 @@ function openBattle(trip = null) {
     all('[data-mode]').forEach(
       (b) => (b.onclick = () => switchMode(+b.dataset.mode)),
     )
+    byId('timing').onclick = () => showModes(byId('modes').hidden)
     byId('exit').onclick = exitFight
     byId('playpause').onclick = pause
     byId('help').onclick = help
@@ -184,7 +212,12 @@ function openBattle(trip = null) {
     hovered = null
     paint()
   }
+  function showModes(open) {
+    byId('modes').hidden = !open
+    byId('timing').setAttribute('aria-expanded', String(open))
+  }
   function switchMode(i) {
+    showModes(false)
     if (mode === i) return
     if (phase === 'live') modeChanges++
     mode = preferredMode = i
@@ -311,6 +344,17 @@ function openBattle(trip = null) {
       tone(330)
       paint()
     }
+    const selectSkill = (button) =>
+      all('[data-skill]').forEach((el) =>
+        el.classList.toggle('marked', el === button),
+      )
+    const options = all('[data-skill]')
+    selectSkill(options[h.order ?? 0])
+    options.forEach((b) => {
+      b.onpointerenter = b.onfocus = () => {
+        if (!b.disabled) selectSkill(b)
+      }
+    })
     byId('cancel').onclick = confirm
     byId('later').onclick = confirm
     byId('toggleHit').onclick = () => {
@@ -364,7 +408,7 @@ function openBattle(trip = null) {
       byId('feed').textContent = message
     }
     if (!reduced && actor !== 3 && label !== '药藤') {
-      const lunge = actor === 2 ? -48 : 26
+      const lunge = actor === 2 ? 48 : -26
       node.animate(
         [
           { translate: '0' },
@@ -546,12 +590,14 @@ function openBattle(trip = null) {
                   : '实时',
     )
     textAt('elapsed', clock(game.tick / 20))
+    textAt('timing', battleModes[mode])
+    preview()
     textAt(
       'instruction',
       phase === 'ready'
-        ? '行动条满时自动暂停，也可以提前点旅人下令'
+        ? '点旅人预排指令，或等行动条满后下令'
         : choice !== null
-          ? name(choice) + ' 已就绪，选择技能或道具。稍后行动可保留满条。'
+          ? name(choice) + ' 的回合　·　选招后继续'
           : manual
             ? '可以连续下令，按空格继续'
             : hovered?.hasAttribute('data-card') &&
@@ -595,6 +641,7 @@ function openBattle(trip = null) {
       textAt('defense' + i, h.shield ? '盾 ' + h.shield : '')
       byId('actor' + i).classList.toggle('charging', !!h.wind && !!h.hp)
       fill('health' + i, h.hp / h.max)
+      fill('vital' + i, h.hp / h.max)
       all('[data-hero="' + i + '"]').forEach((el) => {
         el.disabled = !h.hp
         el.classList.toggle('primed', ready && !!h.hp)
@@ -623,15 +670,10 @@ function openBattle(trip = null) {
         )
       }
       const skill = h.order === 2 ? '急救包' : PassFight.skills[i][h.order]?.[0]
+      byId('order' + i).classList.toggle('queued', !!skill)
       textAt(
         'order' + i,
-        !h.hp
-          ? '已倒下'
-          : skill
-            ? '已预排 · ' + skill
-            : ready
-              ? '下达指令 ›'
-              : '预排指令 ›',
+        !h.hp ? '已倒下' : skill ? '已排 ' + skill : ready ? '就绪' : '预排',
       )
       if (selected === i) {
         if (!h.hp) dismiss()
@@ -706,6 +748,7 @@ function openBattle(trip = null) {
     }
   })
   listen(root, 'click', (e) => {
+    if (!e.target.closest('#timing,#modes') && root.open) showModes(false)
     if (selected !== null && !e.target.closest('button,.command')) {
       dismiss()
       paint()
@@ -714,12 +757,41 @@ function openBattle(trip = null) {
   listen(root, 'cancel', (e) => {
     e.preventDefault()
     if (phase === 'done') return
+    if (!byId('modes').hidden) return showModes(false)
     if (overlay || selected !== null) {
       dismiss()
       paint()
     } else exitFight()
   })
   listen(document, 'keydown', (e) => {
+    if (
+      selected !== null &&
+      !overlay &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.ctrlKey
+    ) {
+      const options = [...all('[data-skill]:not(:disabled)')]
+      const index = options.findIndex((el) => el.classList.contains('marked'))
+      if (['ArrowUp', 'ArrowDown'].includes(e.code)) {
+        e.preventDefault()
+        options[
+          (index + (e.code === 'ArrowUp' ? -1 : 1) + options.length) %
+            options.length
+        ].focus()
+        return
+      }
+      if (
+        e.code === 'Enter' &&
+        !e.repeat &&
+        (!root.contains(document.activeElement) ||
+          !document.activeElement.matches('.command button'))
+      ) {
+        e.preventDefault()
+        options[index]?.click()
+        return
+      }
+    }
     if (e.code === 'Space') {
       if (overlay) return
       e.preventDefault()

@@ -4,30 +4,42 @@ const panel = $('#panel'),
   party = $('#walkers'),
   pan = $('#pan')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
-const mapView = Alpine.mount(world)
-const key = 'snow-letter-1'
-const places = ['松烟村', '风鸣桥', '白鹿湖', '松火营地', '归乡门']
-const pins = [
-  [18, 66],
-  [38, 46],
-  [50, 72],
-  [74, 57],
-  [88, 40],
-]
-const steps = [
-  [400, 705],
-  [615, 524],
-  [805, 771],
-  [1140, 641],
-  [1412, 517],
-]
-const tracks = {
-  '01': 'M400 705 Q460 672 445 636 T480 551 Q491 524 520 524 L615 524',
-  '02': 'M400 705 Q482 676 550 702 T690 765 L805 771',
-  13: 'M615 524 L705 524 C817 500 808 618 940 584 S1048 636 1140 641',
-  23: 'M805 771 C985 778 973 646 1050 650 Q1100 655 1140 641',
-  34: 'M1140 641 Q1273 657 1298 604 T1412 517',
+const atlasSheet = $('#atlas')
+const steps = Chart.points
+let mapOpen = true
+$('#compass').innerHTML = Chart.compass
+$('#hikers').innerHTML = [2, 1, 0].map(avatar).join('')
+const hikers = Alpine.mount($('#vista'))
+function mapMode(open, animate = true) {
+  mapOpen = open
+  $('#game').classList.toggle('charted', open)
+  atlasSheet.inert = !open
+  $('#mapToggle').innerHTML = icon('map') + (open ? '收起地图' : '展开地图')
+  $('#mapToggle').setAttribute('aria-expanded', String(open))
+  $('#mapToggle').setAttribute('aria-label', open ? '收起地图' : '展开地图')
+  if (!open) Chart.foldAway(atlasSheet)
+  if (open && (animate || !pan.scrollLeft)) locate(...steps[s.at], true)
+  if (open && animate) {
+    Chart.unfold(atlasSheet, pan, reduced)
+    tone(280, 0.14)
+    tone(375, 0.14, 0.085)
+  }
 }
+document.addEventListener('keydown', (e) => {
+  if (
+    panel.open ||
+    $('#battle').open ||
+    moving ||
+    e.repeat ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey
+  )
+    return
+  if (e.code === 'KeyM' || (e.key === 'Escape' && mapOpen)) mapMode(!mapOpen)
+})
+const key = 'snow-letter-1'
+const places = Chart.places
 const initial = () => ({
   at: 0,
   energy: 6,
@@ -123,9 +135,9 @@ function show(pic, tag, title, content, choices, locked = false) {
     pic < 0
       ? ''
       : '<div class="picture" style="background-position:' +
-        (pic % 2) * 100 +
+        (pic % 3) * 50 +
         '% ' +
-        Math.floor(pic / 2) * 50 +
+        Math.floor(pic / 3) * 100 +
         '%"></div>'
   panel.innerHTML =
     hero +
@@ -185,61 +197,36 @@ panel.onclick = (e) => {
   )
     hide()
 }
-function locate(x, y, follow = false, progress = 0) {
-  mapView?.travel(x, y, progress)
-  party.style.left = x / 16 + '%'
-  party.style.top = y / 9 + '%'
+function placeWalker(el, x, y) {
+  el.style.left = x / 16 + '%'
+  el.style.top = y / 9 + '%'
+}
+function locate(x, y, follow = false) {
+  placeWalker(party.lastElementChild, x, y)
   if (follow && world.clientWidth > pan.clientWidth)
     pan.scrollLeft = (x / 1600) * world.clientWidth - pan.clientWidth * 0.45
 }
-const available = () => [[1, 2], [3], [3], [4], []][s.at]
+const available = () => Chart.destinations(s.at)
 function render() {
   const night = s.at >= 3
-  $('#game').className = night ? 'night' : s.at ? 'late' : ''
-  $('#paths').innerHTML = Object.entries(tracks)
-    .map(([id, d]) => {
-      const active = +id[0] === s.at,
-        passed = s.visits.includes(+id[0]) && s.visits.includes(+id[1])
-      return (
-        '<path id="r' +
-        id +
-        '" d="' +
-        d +
-        '" stroke="' +
-        (passed ? '#ae6345' : '#385650') +
-        '" opacity="' +
-        (active || passed ? 0.84 : 0.32) +
-        '" stroke-width="' +
-        (active ? 5 : 4) +
-        '" stroke-linecap="round" stroke-dasharray="3 13" fill="none"/>'
-      )
-    })
-    .join('')
-  $('#places').innerHTML = pins
-    .map(([x, y], i) => {
-      const open = available().includes(i),
-        here = i === s.at
-      return (
-        '<button class="spot ' +
-        (open ? 'open' : here ? 'current' : 'future') +
-        '" style="left:' +
-        x +
-        '%;top:' +
-        y +
-        '%"><span class="name">' +
-        (here
-          ? icon('flag')
-          : open
-            ? icon('next')
-            : icon(s.visits.includes(i) ? 'check' : 'lock')) +
-        places[i] +
-        '</span></button>'
-      )
-    })
-    .join('')
-  document
-    .querySelectorAll('.spot')
-    .forEach((b, i) => (b.onclick = () => select(i)))
+  $('#game').classList.toggle('night', night)
+  const tile = s.at + 1
+  $('.local-art').style.backgroundPosition =
+    (tile % 3) * 50 + '% ' + Math.floor(tile / 3) * 100 + '%'
+  $('#vista').dataset.place = s.at
+  hikers?.visit(s.at)
+  $('#paths').innerHTML = Chart.links(s)
+  $('#places').innerHTML = Chart.pins(s)
+  document.querySelectorAll('.spot').forEach((b, i) => {
+    b.onclick = () => {
+      if (i === s.at && i !== 0) mapMode(false)
+      else select(i)
+    }
+    const highlight = (on) =>
+      $('#r' + s.at + i)?.parentElement.classList.toggle('hovered', on)
+    b.onpointerenter = b.onfocus = () => highlight(true)
+    b.onpointerleave = b.onblur = () => highlight(false)
+  })
   party.innerHTML = [2, 1, 0].map(avatar).join('')
   locate(...steps[s.at])
   const task = [
@@ -263,7 +250,7 @@ function render() {
     (cls === 'square' ? '' : '<span>' + label + '</span>') +
     '</button>'
   $('#hud').innerHTML =
-    '<div id="title"><div class="meta">卷一<i></i>雪境来信</div><h1>霜落山脉</h1><div id="goal">' +
+    '<div id="title"><div class="meta">雪境来信<i></i>卷一</div><h1>霜落山脉</h1><div id="goal">' +
     icon('flag') +
     task +
     '</div></div>' +
@@ -286,6 +273,15 @@ function render() {
     ) +
     button('menu', 'menu', '菜单', 'square') +
     '</div>' +
+    '<button id="mapToggle" aria-controls="atlas"></button>' +
+    '<button id="local"><small>' +
+    (s.at === 0 ? '进村' : s.at === 4 ? '看结局' : '回看旅记') +
+    '</small>' +
+    Chart.symbol(s.at) +
+    places[s.at] +
+    ' ' +
+    icon('next') +
+    '</button>' +
     '<div class="team plate">' +
     cast
       .map(
@@ -304,12 +300,16 @@ function render() {
       'primary',
     ) +
     '</div>'
+  mapMode(mapOpen, false)
+  $('#mapToggle').onclick = () => mapMode(!mapOpen)
+  $('#local').onclick = () =>
+    s.at === 0 ? town() : s.at === 4 ? ending() : journal()
   $('#menu').onclick = menu
   $('#practice').onclick = () => openBattle()
   $('#outer').onclick = outer
   $('#journal').onclick = journal
   $('#move').onclick = () =>
-    s.at === 0 ? routes() : s.at === 4 ? ending() : select(available()[0])
+    s.at === 4 ? ending() : s.at === 0 ? routes() : select(available()[0])
   document
     .querySelectorAll('.team button')
     .forEach((b, i) => (b.onclick = () => partyInfo(i)))
@@ -328,7 +328,7 @@ function menu() {
     -1,
     '卷一　/　雪境来信',
     '桌边手记',
-    '<p>你住在阁楼，能指挥桌上的三位旅人。他们想拍下第七处奇观，找到回家的路。</p><p>点村庄分派同伴，点外世界打工采购。沿虚线选路，到营地过夜。体力耗尽会撤回村庄。</p><div class="stats">' +
+    '<p>你住在阁楼，能指挥桌上的三位旅人。他们想拍下第七处奇观，找到回家的路。</p><p>点村庄分派同伴，点外世界打工采购。按 M 展开或收起地图。沿虚线选路，到营地过夜。体力耗尽会撤回村庄。</p><div class="stats">' +
       (storage
         ? '进度自动保存在当前浏览器'
         : '浏览器未开放存储，本次进度仅在当前页面有效') +
@@ -351,9 +351,11 @@ function restart() {
 }
 function reset() {
   s = initial()
+  mapOpen = true
   save()
   render()
   hide()
+  mapMode(true)
   pan.scrollLeft = 0
 }
 function journal() {
@@ -390,7 +392,7 @@ function partyInfo(i) {
     person(i, '「' + cast[i][2] + '」') + '<p>' + detail[i] + '</p>',
     [
       go('查看下一位', cast[(i + 1) % 3][0], () => partyInfo((i + 1) % 3)),
-      next('回到地图', hide),
+      next(mapOpen ? '回到地图' : '回到' + places[s.at], hide),
     ],
   )
 }
@@ -510,11 +512,15 @@ function routes() {
     '今天走哪边？',
     resources() + '<p>翻过吊桥，或是绕行冰湖。两条路都通往松火营地。</p>',
     [
-      go('风鸣桥　−1 体力', '近路。陆遥有些恐高，想试着领路。', () =>
-        select(1),
+      go(
+        '风鸣桥　' + Chart.distance(0, 1) + ' km　−1 体力',
+        '近路。陆遥有些恐高，想试着领路。',
+        () => select(1),
       ),
-      go('白鹿湖　−2 体力', '绕远下到湖边，寻找白芷记忆里的花。', () =>
-        select(2),
+      go(
+        '白鹿湖　' + Chart.distance(0, 2) + ' km　−2 体力',
+        '绕远下到湖边，寻找白芷记忆里的花。',
+        () => select(2),
       ),
       ...(!s.town ? [go('先在村里准备', '可以派一位同伴进村', town)] : []),
     ],
@@ -559,7 +565,7 @@ function select(i) {
           : i === 3
             ? '入夜前'
             : '最后一段'),
-    places[i],
+    places[i] + '　' + Chart.distance(s.at, i) + ' km',
     '<p>' +
       lines[i] +
       '</p>' +
@@ -604,28 +610,59 @@ function select(i) {
 }
 function travel(i) {
   hide()
+  const wasClosed = !mapOpen
+  if (wasClosed) mapMode(true)
   moving = true
+  $('#places').children[i].classList.add('destination')
   $('#game').classList.add('walking')
+  $('#hud').inert = atlasSheet.inert = true
+  const length = Chart.distance(s.at, i)
   const path = $('#r' + s.at + i),
     len = path.getTotalLength(),
-    start = performance.now()
+    start = performance.now() + (wasClosed ? Chart.duration : 0)
+  const spacing = Math.min(len / 8, (40 * 1600) / world.clientWidth)
   let foot = -1
+  clearTimeout(timer)
+  $('#toast').textContent = ''
   function walk(now) {
-    let progress = reduced ? 1 : Math.min(1, (now - start) / 1900)
-    let p = path.getPointAtLength(progress * len)
-    locate(p.x, p.y, true, progress)
+    if (now < start && !reduced) return requestAnimationFrame(walk)
+    const progress = reduced
+      ? 1
+      : Math.min(1, (now - start) / (1350 + length * 112))
+    const distance = (length * progress).toFixed(1)
+    const message =
+      '前往' + places[i] + '　' + distance + ' / ' + length + ' km'
+    if ($('#toast').textContent !== message) $('#toast').textContent = message
+    // Let the party file along the trail and regroup at each waypoint.
+    const marched = progress * len
+    const gap = Math.min(spacing, (len - marched) / 2, marched / 2)
+    for (let j = 0; j < 3; j++) {
+      const p = path.getPointAtLength(marched - j * gap)
+      if (!j) locate(p.x, p.y, true)
+      else placeWalker(party.children[2 - j], p.x, p.y)
+    }
     if (Math.floor(progress * 8) > foot) {
       foot++
       tone(175 + (foot % 2) * 40, 0.1)
     }
     if (progress < 1) return requestAnimationFrame(walk)
     moving = false
+    $('#hud').inert = false
+    $('#game').classList.remove('walking')
+    $('#toast').textContent = ''
+    mapOpen = false
     s.energy -= cost(i)
     s.visits.push(i)
     s.at = i
     if (i < 3) s.route = i
     commit(
-      '抵达' + places[i] + '，途中消耗 ' + cost(i) + ' 体力。',
+      '抵达' +
+        places[i] +
+        '，行走 ' +
+        length +
+        ' km，消耗 ' +
+        cost(i) +
+        ' 体力。',
       ['', 'bridge', 'lake', 'camp', 'peak'][i],
     )
     resume()
@@ -633,6 +670,7 @@ function travel(i) {
   requestAnimationFrame(walk)
 }
 function retreat(reason = '风雪逼退了队伍。回村休息后，记得的路仍然在。') {
+  mapOpen = true
   s.food = Math.max(0, s.food - 1)
   s.energy = 6
   s.at = 0
@@ -765,6 +803,7 @@ function result() {
     [
       next('回到地图', () => {
         commit()
+        mapMode(true)
         hide()
       }),
     ],
@@ -973,8 +1012,9 @@ function resume() {
   const scenes = { bridge, lake, camp, peak, result, return: home, end: ending }
   if (s.event) scenes[s.event]()
 }
+mapOpen = !s.event
 render()
-locate(...steps[s.at], true)
+if (mapOpen) mapMode(true, location.hash !== '#battle')
 resume()
 if (location.hash === '#battle') openBattle()
 window.addEventListener('hashchange', () => {
@@ -989,6 +1029,13 @@ if (!reduced) {
     Math.random(),
   ])
   function frame(t) {
+    if (
+      $('#battle').open ||
+      (mapOpen && !atlasSheet.classList.contains('opening'))
+    ) {
+      requestAnimationFrame(frame)
+      return
+    }
     if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
       canvas.width = innerWidth
       canvas.height = innerHeight
